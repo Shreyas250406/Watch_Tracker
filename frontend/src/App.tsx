@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import {
   createFolder,
+  deleteFolderItem,
   deleteMovieItem,
   fetchWatchlist,
   toggleMovieStatus,
@@ -104,6 +105,18 @@ export function App() {
     try {
       setBusyId(item.id);
       await deleteMovieItem(item.id);
+      await loadData(true);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDeleteFolder = async (folder: FolderGroup) => {
+    try {
+      setBusyId(folder.id);
+      await deleteFolderItem(folder.id);
       await loadData(true);
     } catch (err) {
       setError((err as Error).message);
@@ -324,6 +337,7 @@ export function App() {
                 busyId={busyId}
                 onToggleStatus={handleToggleStatus}
                 onDeleteItem={handleDeleteItem}
+                onDeleteFolder={handleDeleteFolder}
               />
             ))}
           </section>

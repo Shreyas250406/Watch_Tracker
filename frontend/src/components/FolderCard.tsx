@@ -19,6 +19,7 @@ interface FolderCardProps {
   depth?: number;
   onToggleStatus: (item: MovieItem) => void;
   onDeleteItem: (item: MovieItem) => void;
+  onDeleteFolder: (folder: FolderGroup) => void;
 }
 
 function countModeItems(folder: FolderGroup, mode: WatchStatus): number {
@@ -33,6 +34,7 @@ export const FolderCard: React.FC<FolderCardProps> = ({
   depth = 0,
   onToggleStatus,
   onDeleteItem,
+  onDeleteFolder,
 }) => {
   const [expanded, setExpanded] = useState(true);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
@@ -90,13 +92,50 @@ export const FolderCard: React.FC<FolderCardProps> = ({
           </div>
         </div>
 
-        <div className="folder-progress-pill">
-          <span className="folder-pct">{folder.stats.percentage}%</span>
-          <div className="folder-mini-track">
-            <div
-              className="folder-mini-fill"
-              style={{ width: `${folder.stats.percentage}%` }}
-            />
+        <div className="folder-header-right">
+          <div className="folder-progress-pill">
+            <span className="folder-pct">{folder.stats.percentage}%</span>
+            <div className="folder-mini-track">
+              <div
+                className="folder-mini-fill"
+                style={{ width: `${folder.stats.percentage}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="dots-menu-wrap" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="dots-btn"
+              aria-label={`Folder actions for ${folder.name}`}
+              aria-expanded={openMenuId === `folder:${folder.id}`}
+              disabled={busyId === folder.id}
+              onClick={() =>
+                setOpenMenuId((cur) =>
+                  cur === `folder:${folder.id}` ? null : `folder:${folder.id}`
+                )
+              }
+            >
+              <MoreVertical size={18} />
+            </button>
+
+            {openMenuId === `folder:${folder.id}` && (
+              <div className="dots-dropdown" role="menu">
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="dropdown-delete"
+                  disabled={busyId === folder.id}
+                  onClick={() => {
+                    setOpenMenuId(null);
+                    onDeleteFolder(folder);
+                  }}
+                >
+                  <Trash2 size={15} />
+                  Delete Folder
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </header>
@@ -213,6 +252,7 @@ export const FolderCard: React.FC<FolderCardProps> = ({
                   depth={depth + 1}
                   onToggleStatus={onToggleStatus}
                   onDeleteItem={onDeleteItem}
+                  onDeleteFolder={onDeleteFolder}
                 />
               ))}
             </div>

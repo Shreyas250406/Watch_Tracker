@@ -486,6 +486,12 @@ h1, h2, h3 {
   color: var(--text-muted);
 }
 
+.folder-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .folder-progress-pill {
   display: flex;
   align-items: center;
@@ -686,7 +692,7 @@ h1, h2, h3 {
   right: 0;
   top: 38px;
   z-index: 30;
-  min-width: 132px;
+  min-width: 152px;
   padding: 6px;
   border-radius: 10px;
   background: #0f172a;
@@ -706,6 +712,7 @@ h1, h2, h3 {
   color: var(--rose);
   font-weight: 600;
   font-size: 0.85rem;
+  white-space: nowrap;
   cursor: pointer;
 }
 
