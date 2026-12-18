@@ -63,6 +63,11 @@ export const AddMovieTab: React.FC<AddMovieTabProps> = ({
       return;
     }
 
+    if (!imageFile) {
+      setError('Please select a poster image to upload.');
+      return;
+    }
+
     try {
       setSubmitting(true);
       await addMovieForm({
@@ -176,7 +181,9 @@ export const AddMovieTab: React.FC<AddMovieTabProps> = ({
           </div>
 
           <div className="form-column">
-            <span className="field-label">Poster / Cover Image (stored in Supabase S3)</span>
+            <span className="field-label">
+              Poster / Cover Image (stored in Supabase S3) <span className="req">*</span>
+            </span>
             <label className="upload-dropzone">
               {previewUrl ? (
                 <div className="preview-box">

@@ -141,7 +141,7 @@ export async function getWatchlistOverview(): Promise<WatchlistOverview> {
   const { data: moviesData, error: moviesErr } = await supabase
     .from('movies')
     .select('id, name, folder_id, media_type, status, image_url, image_path, added_by, completed_at, created_at')
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: true });
 
   if (moviesErr) {
     if (isTableMissingError(moviesErr)) {

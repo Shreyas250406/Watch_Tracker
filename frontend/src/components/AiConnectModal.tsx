@@ -19,9 +19,17 @@ export const AiConnectModal: React.FC<AiConnectModalProps> = ({ open, onClose })
     {
       folder: 'Marvel',
       movies: [
-        { name: 'Iron Man', type: 'movie' },
-        { name: 'Avengers: Endgame', type: 'movie' },
-        { name: 'Loki', type: 'webseries' },
+        {
+          name: 'Iron Man',
+          type: 'movie',
+          imageUrl: 'https://image.tmdb.org/t/p/w500/78lPtwv72eTNqFW9COBYI0dWDJa.jpg',
+        },
+        {
+          name: 'Ep 1 - Filmed Before a Live Studio Audience',
+          folder: 'Marvel/WandaVision',
+          type: 'webseries',
+          imageUrl: 'https://image.tmdb.org/t/p/w500/glKDfE6btIRcVB5zrjspRIs4r52.jpg',
+        },
       ],
     },
     null,

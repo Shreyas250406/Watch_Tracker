@@ -5,16 +5,48 @@ export function buildOpenApiSpec(serverUrl: string) {
       title: 'Watch Tracker AI Add-Only API',
       version: '1.0.0',
       description:
-        'Add-only API for ChatGPT and Gemini to add movies or webseries checklists into folders in the user Watch Tracker. Cannot mark watched or delete items.',
+        'Add-only API for ChatGPT and Gemini to inspect existing folders and add movies or webseries episode checklists into folders in the user Watch Tracker. Cannot mark watched or delete items.',
     },
     servers: [{ url: serverUrl }],
     paths: {
+      '/api/ai/folders': {
+        get: {
+          operationId: 'listExistingFolders',
+          summary: 'List existing watchlist folders and nested subfolder paths',
+          description:
+            'Call this first before adding items so you reuse an existing folder name/path instead of creating duplicate variations.',
+          responses: {
+            '200': {
+              description: 'Existing folders and their paths.',
+              content: {
+                'application/json': {
+                  schema: {
+                    type: 'object',
+                    properties: {
+                      folders: {
+                        type: 'array',
+                        items: {
+                          type: 'object',
+                          properties: {
+                            name: { type: 'string' },
+                            path: { type: 'string' },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
       '/api/ai/movies': {
         post: {
           operationId: 'addMoviesToWatchlist',
-          summary: 'Add one or more movies or webseries to a watchlist folder (add-only)',
+          summary: 'Add movies or webseries episode checklists to folders (add-only)',
           description:
-            'Creates the target folder if it does not already exist and adds the specified movie(s) or webseries as pending checklist items.',
+            'Creates the target folder/subfolder only if it does not already exist and adds each movie or webseries episode with its poster imageUrl as a pending checklist item. For webseries, use a nested subfolder path like "<ParentFolder>/<SeriesName>" and episode-numbered names like "Ep 1 - <Episode Name>".',
           requestBody: {
             required: true,
             content: {
@@ -24,54 +56,36 @@ export function buildOpenApiSpec(serverUrl: string) {
                   properties: {
                     folder: {
                       type: 'string',
-                      description: 'Folder path (supports nested paths with "/", e.g. "Marvel/Phase 1" or "Anime"). Defaults to "General".',
-                      example: 'Marvel/Phase 1',
-                    },
-                    name: {
-                      type: 'string',
-                      description: 'Single movie or webseries title (use this OR movies/items array).',
-                      example: 'Iron Man',
-                    },
-                    type: {
-                      type: 'string',
-                      enum: ['movie', 'webseries'],
-                      default: 'movie',
-                      description: 'Whether the item is a movie or a webseries.',
-                    },
-                    imageUrl: {
-                      type: 'string',
-                      description: 'Optional poster image URL.',
+                      description: 'Default folder path (supports nested subfolders with "/", e.g. "Marvel" or "Marvel/WandaVision"). Defaults to "General".',
+                      example: 'Marvel',
                     },
                     movies: {
                       type: 'array',
-                      description: 'Checklist of movie titles or objects to add into the folder.',
-                      items: {
-                        oneOf: [
-                          { type: 'string', example: 'Iron Man' },
-                          {
-                            type: 'object',
-                            required: ['name'],
-                            properties: {
-                              name: { type: 'string', example: 'Loki' },
-                              folder: { type: 'string', example: 'Marvel' },
-                              type: { type: 'string', enum: ['movie', 'webseries'] },
-                              imageUrl: { type: 'string' },
-                            },
-                          },
-                        ],
-                      },
-                    },
-                    items: {
-                      type: 'array',
-                      description: 'Alias for movies checklist array.',
+                      description: 'Checklist of movies or webseries episodes to add.',
                       items: {
                         type: 'object',
-                        required: ['name'],
+                        required: ['name', 'type', 'imageUrl'],
                         properties: {
-                          name: { type: 'string' },
-                          folder: { type: 'string' },
-                          type: { type: 'string', enum: ['movie', 'webseries'] },
-                          imageUrl: { type: 'string' },
+                          name: {
+                            type: 'string',
+                            description: 'Movie title, or episode title prefixed with episode number for webseries (e.g. "Ep 1 - Filmed Before a Live Studio Audience").',
+                            example: 'Iron Man',
+                          },
+                          folder: {
+                            type: 'string',
+                            description: 'Folder or nested subfolder path (e.g. "Marvel/WandaVision" for a webseries inside Marvel).',
+                            example: 'Marvel/WandaVision',
+                          },
+                          type: {
+                            type: 'string',
+                            enum: ['movie', 'webseries'],
+                            description: 'Use "movie" for films and "webseries" for TV/webseries episodes.',
+                          },
+                          imageUrl: {
+                            type: 'string',
+                            description: 'Required direct HTTPS poster/cover image URL.',
+                            example: 'https://image.tmdb.org/t/p/w500/78lPtwv72eTNqFW9COBYI0dWDJa.jpg',
+                          },
                         },
                       },
                     },

@@ -114,7 +114,11 @@ app.post('/api/movies', upload.single('image'), async (req: Request, res: Respon
         : typeof req.body?.type === 'string'
           ? req.body.type
           : 'movie';
-    const imageUrl = typeof req.body?.imageUrl === 'string' ? req.body.imageUrl : null;
+    const imageUrl = typeof req.body?.imageUrl === 'string' ? req.body.imageUrl.trim() : null;
+
+    if (!req.file && !imageUrl) {
+      return res.status(400).json({ error: 'A movie or webseries image (file upload or imageUrl) is required' });
+    }
 
     const result = await addMovie({
       name,
@@ -152,6 +156,24 @@ app.delete('/api/movies/:id', async (req: Request, res: Response) => {
     const result = await deleteMovie(id);
     const overview = await getWatchlistOverview();
     res.json({ ...result, stats: overview.stats });
+  } catch (err) {
+    res.status(500).json({ error: (err as Error).message });
+  }
+});
+
+/**
+ * Read-only list of existing folders for ChatGPT / Gemini so folders are only created when not already present.
+ */
+app.get('/api/ai/folders', checkAiAuth, async (_req: Request, res: Response) => {
+  try {
+    const overview = await getWatchlistOverview();
+    res.json({
+      folders: overview.flatFolders.map((f) => ({
+        name: f.name,
+        path: f.fullPath,
+        stats: f.stats,
+      })),
+    });
   } catch (err) {
     res.status(500).json({ error: (err as Error).message });
   }
@@ -205,31 +227,49 @@ app.post('/api/ai/movies', checkAiAuth, async (req: Request, res: Response) => {
       });
     }
 
-    const added: MovieItem[] = [];
-    const skipped: MovieItem[] = [];
+    const normalizedEntries: {
+      name: string;
+      folderName: string;
+      mediaType: string;
+      imageUrl: string;
+    }[] = [];
 
     for (const entry of rawEntries) {
       if (typeof entry === 'string') {
         const clean = entry.trim();
         if (!clean) continue;
-        const result = await addMovie({
+        const fallbackUrl = typeof body.imageUrl === 'string' ? body.imageUrl.trim() : '';
+        if (!fallbackUrl || !/^https?:\/\//i.test(fallbackUrl)) {
+          return res.status(400).json({
+            error: `A valid http(s) imageUrl is required for "${clean}".`,
+          });
+        }
+        normalizedEntries.push({
           name: clean,
           folderName: defaultFolder,
           mediaType: defaultType,
-          addedBy: 'ai',
-          skipIfExists: true,
+          imageUrl: fallbackUrl,
         });
-        if (result.skipped) skipped.push(result.item);
-        else added.push(result.item);
       } else if (entry && typeof entry === 'object') {
         const title =
           typeof entry.name === 'string'
-            ? entry.name
+            ? entry.name.trim()
             : typeof entry.title === 'string'
-              ? entry.title
+              ? entry.title.trim()
               : '';
-        if (!title.trim()) continue;
-        const result = await addMovie({
+        if (!title) continue;
+        const entryImageUrl =
+          typeof entry.imageUrl === 'string'
+            ? entry.imageUrl.trim()
+            : typeof body.imageUrl === 'string'
+              ? body.imageUrl.trim()
+              : '';
+        if (!entryImageUrl || !/^https?:\/\//i.test(entryImageUrl)) {
+          return res.status(400).json({
+            error: `A valid http(s) imageUrl is required for "${title}".`,
+          });
+        }
+        normalizedEntries.push({
           name: title,
           folderName:
             typeof entry.folder === 'string' && entry.folder.trim() ? entry.folder : defaultFolder,
@@ -239,13 +279,29 @@ app.post('/api/ai/movies', checkAiAuth, async (req: Request, res: Response) => {
               : typeof entry.mediaType === 'string'
                 ? entry.mediaType
                 : defaultType,
-          imageUrl: typeof entry.imageUrl === 'string' ? entry.imageUrl : null,
-          addedBy: 'ai',
-          skipIfExists: true,
+          imageUrl: entryImageUrl,
         });
-        if (result.skipped) skipped.push(result.item);
-        else added.push(result.item);
       }
+    }
+
+    if (normalizedEntries.length === 0) {
+      return res.status(400).json({ error: 'No valid movie or webseries entries found.' });
+    }
+
+    const added: MovieItem[] = [];
+    const skipped: MovieItem[] = [];
+
+    for (const entry of normalizedEntries) {
+      const result = await addMovie({
+        name: entry.name,
+        folderName: entry.folderName,
+        mediaType: entry.mediaType,
+        imageUrl: entry.imageUrl,
+        addedBy: 'ai',
+        skipIfExists: true,
+      });
+      if (result.skipped) skipped.push(result.item);
+      else added.push(result.item);
     }
 
     const overview = await getWatchlistOverview();
