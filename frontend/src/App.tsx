@@ -210,11 +210,7 @@ export function App() {
 
         {/* Live Progress Chart shown on top of Ongoing & Completed tabs */}
         {activeTab !== 'add' && (
-          <LiveProgressChart
-            stats={stats}
-            folders={folders}
-            folderCount={overview?.folderCount ?? folders.length}
-          />
+          <LiveProgressChart stats={stats} folders={folders} />
         )}
 
         {/* Navigation Tabs */}

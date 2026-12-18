@@ -5,16 +5,16 @@ import type { FolderGroup, ProgressStats } from '../types';
 interface LiveProgressChartProps {
   stats: ProgressStats;
   folders: FolderGroup[];
-  folderCount: number;
 }
 
-export const LiveProgressChart: React.FC<LiveProgressChartProps> = ({ stats, folders, folderCount }) => {
+export const LiveProgressChart: React.FC<LiveProgressChartProps> = ({ stats, folders }) => {
   const radius = 56;
   const circumference = 2 * Math.PI * radius;
   const clampedPct = Math.min(100, Math.max(0, stats.percentage));
   const strokeDashoffset = circumference - (clampedPct / 100) * circumference;
 
-  const activeFolders = folders.filter((f) => f.stats.total > 0).slice(0, 6);
+  const rootFolders = folders.filter((f) => f.parentId === null);
+  const activeFolders = rootFolders.filter((f) => f.stats.total > 0);
 
   return (
     <section className="progress-hero" aria-label="Live completion progress chart">
@@ -87,7 +87,7 @@ export const LiveProgressChart: React.FC<LiveProgressChartProps> = ({ stats, fol
           <div className="stat-card">
             <FolderKanban size={16} className="stat-icon folders" />
             <div>
-              <div className="stat-value">{folderCount}</div>
+              <div className="stat-value">{rootFolders.length}</div>
               <div className="stat-name">Folders</div>
             </div>
           </div>
