@@ -330,7 +330,11 @@ export function App() {
         )}
       </main>
 
-      <AiConnectModal open={aiModalOpen} onClose={() => setAiModalOpen(false)} />
+      <AiConnectModal
+        open={aiModalOpen}
+        onClose={() => setAiModalOpen(false)}
+        onImported={() => loadData(true)}
+      />
     </div>
   );
 }

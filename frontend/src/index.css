@@ -1073,6 +1073,27 @@ h1, h2, h3 {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  max-height: 82vh;
+  overflow-y: auto;
+}
+
+.json-import-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.json-textarea {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.8rem;
+  resize: vertical;
+}
+
+.json-import-actions {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .modal-desc {

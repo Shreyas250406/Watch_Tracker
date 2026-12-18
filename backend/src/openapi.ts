@@ -45,6 +45,7 @@ export function buildOpenApiSpec(serverUrl: string) {
         post: {
           operationId: 'addMoviesToWatchlist',
           summary: 'Add movies or webseries episode checklists to folders (add-only)',
+          'x-openai-isConsequential': false,
           description:
             'Creates the target folder/subfolder only if it does not already exist and adds each movie or webseries episode with its poster imageUrl as a pending checklist item. For webseries, use a nested subfolder path like "<ParentFolder>/<SeriesName>" and episode-numbered names like "Ep 1 - <Episode Name>".',
           requestBody: {
@@ -53,6 +54,7 @@ export function buildOpenApiSpec(serverUrl: string) {
               'application/json': {
                 schema: {
                   type: 'object',
+                  required: ['movies'],
                   properties: {
                     folder: {
                       type: 'string',

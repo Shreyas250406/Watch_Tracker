@@ -70,3 +70,14 @@ export async function deleteFolderItem(id: string): Promise<void> {
   });
   await handleJson(res);
 }
+
+export async function importAiChecklistJson(
+  payload: unknown
+): Promise<{ message: string; addedCount: number; skippedCount: number }> {
+  const res = await fetch(`${API_BASE}/ai/movies`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return handleJson<{ message: string; addedCount: number; skippedCount: number }>(res);
+}

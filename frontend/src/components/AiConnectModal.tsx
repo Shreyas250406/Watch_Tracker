@@ -1,13 +1,23 @@
 import React, { useState } from 'react';
-import { Bot, Check, Copy, X } from 'lucide-react';
+import { Bot, Check, Copy, Loader2, Upload, X } from 'lucide-react';
+import { importAiChecklistJson } from '../api';
 
 interface AiConnectModalProps {
   open: boolean;
   onClose: () => void;
+  onImported: () => Promise<void>;
 }
 
-export const AiConnectModal: React.FC<AiConnectModalProps> = ({ open, onClose }) => {
+export const AiConnectModal: React.FC<AiConnectModalProps> = ({
+  open,
+  onClose,
+  onImported,
+}) => {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [jsonText, setJsonText] = useState('');
+  const [importing, setImporting] = useState(false);
+  const [importResult, setImportResult] = useState<string | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
 
   if (!open) return null;
 
@@ -42,6 +52,36 @@ export const AiConnectModal: React.FC<AiConnectModalProps> = ({ open, onClose })
     setTimeout(() => setCopiedKey(null), 1800);
   };
 
+  const handleImportJson = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setImportError(null);
+    setImportResult(null);
+
+    const cleaned = jsonText
+      .trim()
+      .replace(/^```(?:json)?\s*/i, '')
+      .replace(/```$/i, '')
+      .trim();
+
+    if (!cleaned) {
+      setImportError('Paste the JSON output from ChatGPT or Gemini first.');
+      return;
+    }
+
+    try {
+      const parsed = JSON.parse(cleaned);
+      setImporting(true);
+      const res = await importAiChecklistJson(parsed);
+      await onImported();
+      setImportResult(res.message);
+      setJsonText('');
+    } catch (err) {
+      setImportError((err as Error).message);
+    } finally {
+      setImporting(false);
+    }
+  };
+
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
@@ -57,9 +97,10 @@ export const AiConnectModal: React.FC<AiConnectModalProps> = ({ open, onClose })
 
         <div className="modal-body">
           <p className="modal-desc">
-            Expose this add-only endpoint to a Custom GPT Action or Gemini Function Call so AI can
-            add movie or webseries checklists to any folder on your command (it cannot delete or
-            modify existing items).
+            To let ChatGPT send <code>POST</code> requests automatically, create a{' '}
+            <strong>Custom GPT → Configure → Actions → Import from URL</strong> using the OpenAPI
+            URL below. In normal chat (without Custom Actions), ask AI to output the JSON and paste
+            it below.
           </p>
 
           <div className="code-block-group">
@@ -86,7 +127,7 @@ export const AiConnectModal: React.FC<AiConnectModalProps> = ({ open, onClose })
 
           <div className="code-block-group">
             <div className="code-label-row">
-              <span>Example JSON Body (Single or Checklist Batch)</span>
+              <span>Example JSON Body</span>
               <button type="button" onClick={() => copyText('payload', samplePayload)}>
                 {copiedKey === 'payload' ? <Check size={14} /> : <Copy size={14} />}
                 {copiedKey === 'payload' ? 'Copied' : 'Copy'}
@@ -94,6 +135,34 @@ export const AiConnectModal: React.FC<AiConnectModalProps> = ({ open, onClose })
             </div>
             <pre>{samplePayload}</pre>
           </div>
+
+          <form className="json-import-box" onSubmit={handleImportJson}>
+            <div className="code-label-row">
+              <span>Paste AI JSON Output (1-Click Import)</span>
+            </div>
+            <textarea
+              className="text-input json-textarea"
+              rows={4}
+              placeholder='Paste JSON from ChatGPT / Gemini here, e.g. {"folder":"Marvel","movies":[...]}'
+              value={jsonText}
+              onChange={(e) => setJsonText(e.target.value)}
+            />
+            {importError && <div className="alert-banner error">{importError}</div>}
+            {importResult && <div className="alert-banner success">{importResult}</div>}
+            <div className="json-import-actions">
+              <button type="submit" className="primary-btn" disabled={importing}>
+                {importing ? (
+                  <>
+                    <Loader2 size={16} className="spin" /> Importing...
+                  </>
+                ) : (
+                  <>
+                    <Upload size={16} /> Import Checklist
+                  </>
+                )}
+              </button>
+            </div>
+          </form>
         </div>
       </div>
     </div>
