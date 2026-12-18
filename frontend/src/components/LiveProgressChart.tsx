@@ -27,12 +27,13 @@ export const LiveProgressChart: React.FC<LiveProgressChartProps> = ({ stats, fol
               <stop offset="100%" stopColor="#34d399" />
             </linearGradient>
           </defs>
-          <circle className="donut-track" cx="72" cy="72" r={radius} />
+          <circle className="donut-track" cx="72" cy="72" r={radius} fill="none" />
           <circle
             className="donut-fill"
             cx="72"
             cy="72"
             r={radius}
+            fill="none"
             stroke="url(#progressGrad)"
             strokeDasharray={circumference}
             strokeDashoffset={strokeDashoffset}
