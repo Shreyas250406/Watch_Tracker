@@ -69,7 +69,19 @@ export async function resolveImageUrl(rawUrl: string): Promise<string> {
         thumbnail?: { source?: string };
       };
       const poster = data.originalimage?.source || data.thumbnail?.source;
-      if (poster) return poster;
+      if (poster) {
+        try {
+          const parsed = new URL(poster.replace(/&amp;/g, '&'));
+          if (parsed.hostname.includes('wikimedia.org')) {
+            parsed.searchParams.delete('utm_source');
+            parsed.searchParams.delete('utm_campaign');
+            parsed.searchParams.delete('utm_content');
+          }
+          return parsed.toString();
+        } catch {
+          return poster;
+        }
+      }
     }
   }
 

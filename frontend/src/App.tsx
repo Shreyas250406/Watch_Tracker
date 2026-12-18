@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Bot,
@@ -68,8 +68,11 @@ export function App() {
   const [creatingFolder, setCreatingFolder] = useState(false);
   const [showNewFolderInput, setShowNewFolderInput] = useState(false);
   const [aiModalOpen, setAiModalOpen] = useState(false);
+  const inFlightRef = useRef(false);
 
   const loadData = useCallback(async (silent = false) => {
+    if (silent && inFlightRef.current) return;
+    inFlightRef.current = true;
     try {
       if (!silent) setLoading(true);
       const data = await fetchWatchlist();
@@ -78,13 +81,18 @@ export function App() {
     } catch (err) {
       setError((err as Error).message);
     } finally {
+      inFlightRef.current = false;
       if (!silent) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     loadData(false);
-    const timer = setInterval(() => loadData(true), 8000);
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadData(true);
+      }
+    }, 20000);
     return () => clearInterval(timer);
   }, [loadData]);
 

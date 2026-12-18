@@ -19,8 +19,14 @@ import { BUCKET_NAME, SUPABASE_URL } from './supabase.js';
 
 const app = express();
 
+app.set('etag', false);
 app.use(cors());
 app.use(express.json({ limit: '2mb' }));
+app.use('/api', (_req: Request, res: Response, next: NextFunction) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  next();
+});
 
 const upload = multer({
   storage: multer.memoryStorage(),

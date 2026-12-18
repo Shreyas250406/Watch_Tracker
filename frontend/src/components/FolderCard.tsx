@@ -27,6 +27,22 @@ function countModeItems(folder: FolderGroup, mode: WatchStatus): number {
   return own + folder.subfolders.reduce((sum, child) => sum + countModeItems(child, mode), 0);
 }
 
+function normalizePosterUrl(rawUrl: string | null): string | null {
+  if (!rawUrl) return null;
+  const cleaned = rawUrl.replace(/&amp;/g, '&').trim();
+  try {
+    const parsed = new URL(cleaned);
+    if (parsed.hostname.includes('wikimedia.org')) {
+      parsed.searchParams.delete('utm_source');
+      parsed.searchParams.delete('utm_campaign');
+      parsed.searchParams.delete('utm_content');
+    }
+    return parsed.toString();
+  } catch {
+    return cleaned;
+  }
+}
+
 export const FolderCard: React.FC<FolderCardProps> = ({
   folder,
   mode,
@@ -167,20 +183,25 @@ export const FolderCard: React.FC<FolderCardProps> = ({
                     </button>
 
                     <div className="item-poster">
-                      {item.imageUrl && !failedImages[item.id] ? (
-                        <img
-                          src={item.imageUrl}
-                          alt={item.name}
-                          loading="lazy"
-                          onError={() =>
-                            setFailedImages((prev) => ({ ...prev, [item.id]: true }))
-                          }
-                        />
-                      ) : (
-                        <div className="poster-fallback">
-                          {item.mediaType === 'webseries' ? <Tv size={18} /> : <Film size={18} />}
-                        </div>
-                      )}
+                      {(() => {
+                        const safeSrc = normalizePosterUrl(item.imageUrl);
+                        return safeSrc && !failedImages[item.id] ? (
+                          <img
+                            src={safeSrc}
+                            alt={item.name}
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                            onError={() =>
+                              setFailedImages((prev) => ({ ...prev, [item.id]: true }))
+                            }
+                          />
+                        ) : (
+                          <div className="poster-fallback">
+                            {item.mediaType === 'webseries' ? <Tv size={18} /> : <Film size={18} />}
+                          </div>
+                        );
+                      })()}
                     </div>
 
                     <div className="item-info">
