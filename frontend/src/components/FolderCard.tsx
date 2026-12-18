@@ -36,6 +36,7 @@ export const FolderCard: React.FC<FolderCardProps> = ({
 }) => {
   const [expanded, setExpanded] = useState(true);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const cardRef = useRef<HTMLDivElement | null>(null);
 
   const items = mode === 'pending' ? folder.pendingItems : folder.completedItems;
@@ -127,8 +128,15 @@ export const FolderCard: React.FC<FolderCardProps> = ({
                     </button>
 
                     <div className="item-poster">
-                      {item.imageUrl ? (
-                        <img src={item.imageUrl} alt={item.name} loading="lazy" />
+                      {item.imageUrl && !failedImages[item.id] ? (
+                        <img
+                          src={item.imageUrl}
+                          alt={item.name}
+                          loading="lazy"
+                          onError={() =>
+                            setFailedImages((prev) => ({ ...prev, [item.id]: true }))
+                          }
+                        />
                       ) : (
                         <div className="poster-fallback">
                           {item.mediaType === 'webseries' ? <Tv size={18} /> : <Film size={18} />}

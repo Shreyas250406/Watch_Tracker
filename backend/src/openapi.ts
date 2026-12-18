@@ -85,8 +85,8 @@ export function buildOpenApiSpec(serverUrl: string) {
                           },
                           imageUrl: {
                             type: 'string',
-                            description: 'Required direct HTTPS poster/cover image URL.',
-                            example: 'https://image.tmdb.org/t/p/w500/78lPtwv72eTNqFW9COBYI0dWDJa.jpg',
+                            description: 'Required HTTPS poster image URL OR movie/series webpage URL (e.g., https://www.imdb.com/title/tt0371746/, TMDB, or Wikipedia link).',
+                            example: 'https://www.imdb.com/title/tt0371746/',
                           },
                         },
                       },

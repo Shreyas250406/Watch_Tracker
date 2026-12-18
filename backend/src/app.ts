@@ -14,6 +14,7 @@ import {
 } from './services/watchlistService.js';
 import { buildOpenApiSpec } from './openapi.js';
 import { runSupabaseSetup } from './scripts/setupSupabase.js';
+import { resolveImageUrl } from './services/imageResolver.js';
 import { BUCKET_NAME, SUPABASE_URL } from './supabase.js';
 
 const app = express();
@@ -114,11 +115,13 @@ app.post('/api/movies', upload.single('image'), async (req: Request, res: Respon
         : typeof req.body?.type === 'string'
           ? req.body.type
           : 'movie';
-    const imageUrl = typeof req.body?.imageUrl === 'string' ? req.body.imageUrl.trim() : null;
+    const rawImageUrl = typeof req.body?.imageUrl === 'string' ? req.body.imageUrl.trim() : null;
 
-    if (!req.file && !imageUrl) {
+    if (!req.file && !rawImageUrl) {
       return res.status(400).json({ error: 'A movie or webseries image (file upload or imageUrl) is required' });
     }
+
+    const imageUrl = !req.file && rawImageUrl ? await resolveImageUrl(rawImageUrl) : rawImageUrl;
 
     const result = await addMovie({
       name,
@@ -288,15 +291,25 @@ app.post('/api/ai/movies', checkAiAuth, async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'No valid movie or webseries entries found.' });
     }
 
+    const resolvedCache = new Map<string, string>();
+    const getResolvedPoster = async (rawUrl: string): Promise<string> => {
+      const cached = resolvedCache.get(rawUrl);
+      if (cached) return cached;
+      const resolved = await resolveImageUrl(rawUrl);
+      resolvedCache.set(rawUrl, resolved);
+      return resolved;
+    };
+
     const added: MovieItem[] = [];
     const skipped: MovieItem[] = [];
 
     for (const entry of normalizedEntries) {
+      const resolvedImageUrl = await getResolvedPoster(entry.imageUrl);
       const result = await addMovie({
         name: entry.name,
         folderName: entry.folderName,
         mediaType: entry.mediaType,
-        imageUrl: entry.imageUrl,
+        imageUrl: resolvedImageUrl,
         addedBy: 'ai',
         skipIfExists: true,
       });

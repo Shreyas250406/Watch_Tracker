@@ -22,6 +22,7 @@ export const AddMovieTab: React.FC<AddMovieTabProps> = ({
   const [customFolder, setCustomFolder] = useState('');
   const [useNewFolder, setUseNewFolder] = useState(folders.length === 0);
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imageUrl, setImageUrl] = useState('');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +48,7 @@ export const AddMovieTab: React.FC<AddMovieTabProps> = ({
       return;
     }
     setImageFile(file);
+    setImageUrl('');
     setPreviewUrl(URL.createObjectURL(file));
   };
 
@@ -56,6 +58,7 @@ export const AddMovieTab: React.FC<AddMovieTabProps> = ({
     setSuccessMsg(null);
 
     const trimmedName = name.trim();
+    const trimmedUrl = imageUrl.trim();
     const targetFolder = (useNewFolder ? customFolder : selectedFolder).trim() || 'General';
 
     if (!trimmedName) {
@@ -63,8 +66,8 @@ export const AddMovieTab: React.FC<AddMovieTabProps> = ({
       return;
     }
 
-    if (!imageFile) {
-      setError('Please select a poster image to upload.');
+    if (!imageFile && !trimmedUrl) {
+      setError('Please upload a poster image or paste an IMDb / TMDB / Wikipedia / image link.');
       return;
     }
 
@@ -75,10 +78,12 @@ export const AddMovieTab: React.FC<AddMovieTabProps> = ({
         folder: targetFolder,
         mediaType,
         imageFile,
+        imageUrl: trimmedUrl || undefined,
       });
       await onAdded();
       setSuccessMsg(`Added "${trimmedName}" to folder "${targetFolder}".`);
       setName('');
+      setImageUrl('');
       handleFileChange(null);
       if (useNewFolder && customFolder.trim()) {
         setSelectedFolder(customFolder.trim());
@@ -98,7 +103,7 @@ export const AddMovieTab: React.FC<AddMovieTabProps> = ({
         <div>
           <h2>Add Movie or Webseries</h2>
           <p>
-            Save a title into any folder or nested path (e.g. Marvel/Phase 1) and upload its poster image to Supabase S3 Storage.
+            Save a title into any folder or nested path (e.g. Marvel/Phase 1) and upload its poster image or paste an IMDb/TMDB/Wikipedia link.
           </p>
         </div>
         <button type="button" className="ghost-btn" onClick={onSwitchToOngoing}>
@@ -182,7 +187,7 @@ export const AddMovieTab: React.FC<AddMovieTabProps> = ({
 
           <div className="form-column">
             <span className="field-label">
-              Poster / Cover Image (stored in Supabase S3) <span className="req">*</span>
+              Poster Image (Supabase S3 Upload or Webpage/Image URL) <span className="req">*</span>
             </span>
             <label className="upload-dropzone">
               {previewUrl ? (
@@ -205,7 +210,7 @@ export const AddMovieTab: React.FC<AddMovieTabProps> = ({
                   <div className="upload-icon-circle">
                     <ImagePlus size={26} />
                   </div>
-                  <p className="upload-title">Click to select movie image</p>
+                  <p className="upload-title">Click to upload movie image</p>
                   <p className="upload-hint">PNG, JPG, WEBP up to 4 MB</p>
                   <span className="upload-chip">
                     <Upload size={14} /> Choose Image
@@ -219,6 +224,19 @@ export const AddMovieTab: React.FC<AddMovieTabProps> = ({
                 onChange={(e) => handleFileChange(e.target.files?.[0] || null)}
               />
             </label>
+
+            <input
+              type="url"
+              className="text-input"
+              placeholder="Or paste IMDb / TMDB / Wikipedia / image URL..."
+              value={imageUrl}
+              onChange={(e) => {
+                setImageUrl(e.target.value);
+                if (e.target.value.trim() && imageFile) {
+                  handleFileChange(null);
+                }
+              }}
+            />
           </div>
         </div>
 
