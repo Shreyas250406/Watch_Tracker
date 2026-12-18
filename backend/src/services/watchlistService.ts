@@ -121,7 +121,7 @@ export async function getWatchlistOverview(): Promise<WatchlistOverview> {
   const { data: foldersData, error: foldersErr } = await supabase
     .from('folders')
     .select('id, name, parent_id, created_at')
-    .order('name', { ascending: true });
+    .order('created_at', { ascending: true });
 
   if (foldersErr) {
     if (isTableMissingError(foldersErr)) {
@@ -232,15 +232,13 @@ export async function getWatchlistOverview(): Promise<WatchlistOverview> {
     computeTreeStats(root);
   }
 
-  const flatFolders: FlatFolderOption[] = Array.from(nodeMap.values())
-    .sort((a, b) => a.fullPath.localeCompare(b.fullPath))
-    .map((n) => ({
-      id: n.id,
-      name: n.name,
-      fullPath: n.fullPath,
-      parentId: n.parentId,
-      stats: n.stats,
-    }));
+  const flatFolders: FlatFolderOption[] = Array.from(nodeMap.values()).map((n) => ({
+    id: n.id,
+    name: n.name,
+    fullPath: n.fullPath,
+    parentId: n.parentId,
+    stats: n.stats,
+  }));
 
   return {
     setupRequired: false,
