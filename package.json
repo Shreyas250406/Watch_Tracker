@@ -1,0 +1,19 @@
+{
+  "name": "watch-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Movie & Webseries Watch Tracker deployed on Vercel with Supabase DB + S3 Storage and AI Add-Only API",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "vercel-build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "setup:supabase": "npm --prefix backend run setup:supabase"
+  }
+}
