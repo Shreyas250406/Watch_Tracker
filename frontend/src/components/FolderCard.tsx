@@ -52,7 +52,7 @@ export const FolderCard: React.FC<FolderCardProps> = ({
   onDeleteItem,
   onDeleteFolder,
 }) => {
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const cardRef = useRef<HTMLDivElement | null>(null);
